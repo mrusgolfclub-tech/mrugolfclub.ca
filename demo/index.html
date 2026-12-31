@@ -915,9 +915,10 @@ function Club(db, env) {
      A lesson is a list of steps. Each step points at a real button on the real page, so when the site changes, the tours change with it.
      test/tours.test.js plays every lesson, and fails if a button has moved or a new one isn't covered. -->
 <style>
+/* No double-tap zoom anywhere in the demo. Pinching still works, and games that set their own rule keep it. */:where(*){touch-action:manipulation}
 #tv{position:fixed;inset:0;z-index:80;font:17px/1.45 'Instrument Sans',system-ui,sans-serif;color:#1b243b;pointer-events:none}#tv[hidden],#tv [hidden]{display:none!important}
 #tv *{box-sizing:border-box}#tv button,#tv a.b{font:600 16px 'Instrument Sans',system-ui,sans-serif;min-height:46px;border-radius:99px;border:1.5px solid #1b243b40;background:#fff;color:#1b243b;padding:9px 20px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}#tv button.y,#tv a.y{background:#1b243b;border-color:#1b243b;color:#fff}
-#veil{position:absolute;inset:0;pointer-events:auto}#veil.off{pointer-events:none}
+#veil{position:absolute;inset:0;pointer-events:auto}#veil.off{pointer-events:none}#tv.held :is(#veil,#hit){touch-action:pinch-zoom}#spot,#tip{opacity:1}.away :is(#spot,#tip){opacity:0!important}
 /* The lit spot. Its shadow is what dims the rest of the page. */
 #spot{position:absolute;left:0;top:0;border-radius:18px;box-shadow:0 0 0 200vmax #1b243b85;transition:transform .5s cubic-bezier(.3,.9,.3,1),width .5s cubic-bezier(.3,.9,.3,1),height .5s cubic-bezier(.3,.9,.3,1)}#spot.now{transition:none}#spot.none{width:0!important;height:0!important}
 #tv #hit{position:absolute;inset:0;width:100%;height:100%;min-height:0;padding:0;border:0;background:none;border-radius:inherit;pointer-events:auto}#spot.free #hit{display:none}#tv #hit:focus-visible{outline:3px solid #fff;outline-offset:3px}
@@ -928,7 +929,7 @@ function Club(db, env) {
 .gball{background:radial-gradient(circle at 34% 28%,#fff 0 28%,#0000 60%),radial-gradient(circle,#a9bfd2 0 1.2px,#0000 1.7px) 0 0/6px 6px,#eef4f8;box-shadow:0 4px 10px #1b243b70,inset -3px -4px 6px #7f9ab380}
 #pop{position:absolute;width:70px;height:70px;margin:-35px;border-radius:50%;background:#ffd166;opacity:0}#pop.go{animation:tv-pop .45s ease-out}@keyframes tv-pop{from{transform:scale(.2);opacity:.9}to{transform:scale(1.5);opacity:0}}
 #co{position:absolute;left:12px;right:12px;bottom:calc(12px + env(safe-area-inset-bottom));max-width:560px;margin:auto;background:#fffdf7;border-radius:26px;padding:16px 18px 14px;box-shadow:0 18px 50px #1b243b73;pointer-events:auto;max-height:62vh;overflow:auto}#co.no{animation:tv-no .35s}@keyframes tv-no{25%{transform:translateX(-7px)}75%{transform:translateX(7px)}}
-#co .t{display:flex;align-items:center;gap:10px;font-size:14px;color:#51607a}#co .t b{flex:1;font-weight:600}#cb{flex:none;width:24px;height:24px;border-radius:50%}#tv #cx{min-height:44px;margin:-8px -8px -8px 0;border:0;background:none;padding:6px 10px;font-size:15px}
+#co .t{display:flex;align-items:center;gap:10px;font-size:14px;color:#51607a}#co .t b{flex:1;font-weight:600}#cb{flex:none;width:24px;height:24px;border-radius:50%}#tv :is(#cx,#ck){min-height:44px;margin:-8px -8px -8px 0;border:0;background:none;padding:6px 10px;font-size:15px}
 #cp{height:4px;border-radius:9px;background:#1b243b1a;margin:8px 0 10px;overflow:hidden}#cp i{display:block;height:100%;background:#1f72ad;border-radius:9px;transition:width .4s}
 #cs{margin:0;font-size:18px;max-width:none}#cs span{animation:tv-in .22s calc(var(--i)*24ms) ease-out both}@keyframes tv-in{from{opacity:0;transform:translateY(4px)}}
 #cm{margin:12px 0 0;background:#e6f3fa;border-radius:16px;padding:12px 14px;font-size:15px;line-height:1.4;max-height:26vh;overflow:auto;white-space:pre-line;overflow-wrap:anywhere}#cm b{display:block;font-size:16px}#cm small{font-size:14px;color:#51607a;display:block}
@@ -949,7 +950,7 @@ body.touring{padding-bottom:70vh!important}body.touring #dm,body.touring #msg{di
 @media(prefers-reduced-motion:reduce){#tv *,#tv *::before,#tv *::after{animation:none!important;transition:none!important}}
 </style>
 <div id="tv" hidden><div id="veil"></div><svg id="fly" aria-hidden="true"><path/></svg><div id="spot"><i></i><button type="button" id="hit"></button></div><div id="tip" hidden aria-hidden="true"><span></span></div><div id="pop"></div><div id="gb" class="gball" hidden></div><div id="ml" role="status"></div>
-<div id="co" hidden><div class="t"><span id="cb" class="gball"></span><b id="cn"></b><button type="button" id="cx">Stop</button></div><div id="cp"><i></i></div><p id="cs" aria-live="polite"></p><div id="cm" tabindex="0" hidden></div><div class="r"><small>Pretend people. Nothing is saved or sent.</small><button type="button" id="ch">Do it for me</button><button type="button" id="cg" class="y">Next</button></div></div><div id="hub" hidden></div></div>
+<div id="co" hidden><div class="t"><span id="cb" class="gball"></span><b id="cn"></b><button type="button" id="ck">Back</button><button type="button" id="cx">Stop</button></div><div id="cp"><i></i></div><p id="cs" aria-live="polite"></p><div id="cm" tabindex="0" hidden></div><div class="r"><small>Pretend people. Nothing is saved or sent.</small><button type="button" id="ch">Do it for me</button><button type="button" id="cg" class="y">Next</button></div></div><div id="hub" hidden></div></div>
 <script>
 {
 const K = window.DEMO_KIT, $ = i => document.getElementById(i), q = s => document.querySelector(s), all = s => [...document.querySelectorAll(s)];
@@ -1040,25 +1041,42 @@ const QUICK = { id: 'quick', t: 'The quick look', go() { world({ paid: 13 }); be
 ] };
 
 /* ---- running a lesson ---- */
-let L = null, C = null, at = 0, cur = null, el = null, run = 0, mails = 0, last = '', timer = 0, ask = '', busy = 0, moving = 0;
+let L = null, C = null, at = 0, cur = null, el = null, run = 0, mails = 0, last = '', timer = 0, ask = '', busy = 0, moving = 0, BASE = null, quiet = 0;
 const wait = ms => new Promise(r => setTimeout(r, ms)), idle = () => !document.body.classList.contains('busy');
 const saved = () => { try { return JSON.parse(localStorage.getItem('mrusgc-tours')) || {}; } catch (e) { return {}; } }, save = o => { try { localStorage.setItem('mrusgc-tours', JSON.stringify(o)); } catch (e) {} };
 const free = () => innerHeight - $('co').offsetHeight - 24;
 const words = t => { $('cs').textContent = ''; t.split(' ').forEach((w, i) => { const s = document.createElement('span'); s.style.setProperty('--i', i); s.textContent = w; $('cs').append(s, ' '); }); };
+/* Nothing half-finished on the page may carry into a lesson: no draft email left open, no plan part-way through. */
+const clear = () => { const d = $('dback'); if (d) d.click(); }, rewind = () => { for (let i = 0; i < 12; i++) { const b = find('[data-a=wnew]') || find('[data-a=wback]'); if (!b) return; b.click(); } };
+/* The page puts the cursor in some fields by itself. In a lesson that would pull up a phone's keyboard and shove everything around. */
+{ const F = HTMLElement.prototype.focus; HTMLElement.prototype.focus = function (o) { if (L && !$('tv').contains(this) && this.matches('input,textarea,select')) return; return F.call(this, o); }; }
 function begin(lesson, course) {
-  L = lesson; C = course; at = 0; mails = 0; $('hub').hidden = true; $('tv').hidden = false; $('co').hidden = false; $('spot').hidden = false; $('veil').classList.remove('off'); document.body.classList.add('touring');
+  L = BASE = lesson; clear(); C = course; at = 0; mails = 0; $('hub').hidden = true; $('tv').hidden = false; $('co').hidden = false; $('spot').hidden = false; $('veil').classList.remove('off'); document.body.classList.add('touring');
   L.go(); mails = K.box().length; scrollTo(0, 0); $('gb').hidden = true; step();
+}
+const settled = async () => { await wait(30); for (let i = 0; i < 100 && !idle(); i++) await wait(40); };
+/* Back. If the last step only pointed at something, step back. If it changed the page, start the lesson over and quietly redo everything before it, so the page is exactly as it was. */
+async function back() {
+  if (moving || busy || !L || !at) return; const to = at - 1, passive = s => ['look', 'play', 'mail'].includes(s.do); if (passive(BASE.s[to])) { L = BASE; at = to; return step(); }
+  moving = 1; const id = ++run; el = null; L = BASE; cur = null; $('spot').classList.add('none'); $('tip').hidden = true; $('gb').hidden = true; $('ml').classList.remove('on'); clear(); L.go(); await settled();
+  try { for (let i = 0; i < to; i++) { const s = L.s[i]; if (passive(s)) continue; if (s.do === 'happen') { s.f(); await settled(); continue; }
+    let e = null; for (let j = 0; j < 60 && !(e = idle() && find(s.at)); j++) await wait(30); if (id !== run) return; if (!e) break;
+    if (s.do === 'tap') { e.click(); if (s.again) { await wait(30); e = find(s.at); if (e) e.click(); } } else if (s.do === 'type') { e.value = s.v; e.dispatchEvent(new Event('input', { bubbles: true })); } else if (s.do === 'pick') { e.selectedIndex = [...e.options].findIndex(o => s.v.test(o.textContent)); e.dispatchEvent(new Event('change', { bubbles: true })); } else if (s.do === 'choose') { rewind(); for (let j = 0; j < 14 && q('.opts'); j++) (all('.opts button').find(b => b.querySelector('em')) || q('.opts button')).click(); }
+    await settled(); if (id !== run) return; } } finally { moving = 0; }
+  if (id !== run) return; at = to; mails = K.box().length; step();
 }
 async function step() {
   const id = ++run, s = cur = L.s[at]; el = null; ask = ''; $('tip').hidden = true; $('fly').firstChild.removeAttribute('d'); $('spot').classList.add('none'); $('cn').textContent = L.t; $('cp').firstChild.style.width = (at + .5) / L.s.length * 100 + '%';
-  words(s.t); $('cm').hidden = true; $('ch').hidden = !['tap', 'type', 'pick', 'choose'].includes(s.do); $('cg').hidden = !$('ch').hidden; $('cg').textContent = s.do === 'happen' ? s.label : at === L.s.length - 1 ? 'Finish' : 'Next';
+  $('ck').hidden = !at; $('tv').classList.remove('away', 'held'); words(s.t); $('cm').hidden = true; $('ch').hidden = !['tap', 'type', 'pick', 'choose'].includes(s.do); $('cg').hidden = !$('ch').hidden; $('cg').textContent = s.do === 'happen' ? s.label : at === L.s.length - 1 ? 'Finish' : 'Next';
   if (s.do === 'mail') { const B = K.box().filter(m => s.re.test(m.s)), m = B.at(-1); if (!m) return lost(s); const to = K.db().Members.find(x => x.id === m.to), c = $('cm'); c.textContent = ''; const h = document.createElement('small'), b = document.createElement('b'); h.textContent = 'To ' + (to ? to.name : 'the execs') + (B.length > 1 ? `, and ${B.length - 1} more like it` : ''); b.textContent = m.s; c.append(h, b, '\n' + m.t); c.hidden = false; c.scrollTop = 0; $('ml').classList.remove('on'); }
   if (s.at) {
     let same = '', still = 0; for (let i = 0; i < 100; i++) { const e = idle() && find(s.at), r = e && e.getBoundingClientRect(), k = r ? [r.left, r.width, r.height].map(Math.round).join() : ''; still = k && k === same ? still + 1 : 0; same = k; if (still > 1) { el = e; break; } await wait(50); if (id !== run) return; }
-    if (!el) return lost(s);
-    aim(el); await wait(calm ? 30 : 380); if (id !== run) return; /* Sections ease in as you scroll, so the first aim can be a little off. */
+    if (!el) return lost(s); if (s.do === 'choose') { rewind(); el = find(s.at) || el; }
+    /* Wait for the page to stop moving before lighting the spot. How long a scroll takes depends on the phone. */
+    aim(el); for (let i = 0, y = -1, n = 0; i < 30 && n < 3; i++) { await wait(calm ? 10 : 50); if (id !== run) return; const v = where(); n = v === y ? n + 1 : 0; y = v; } /* Sections ease in as you scroll, so the first aim can be a little off. */
     for (let i = 0; i < 4; i++) { const r = el.getBoundingClientRect(), tall = r.height > free() - 70; if (tall ? Math.abs(r.top - 60) < 14 || (q('#sheet') || document.scrollingElement).scrollTop < 2 && r.top < 60 : r.top > 7 && r.bottom < free() + 6) break; aim(el, 1); await wait(60); if (id !== run) return; }
     $('spot').classList.toggle('free', ['play', 'choose'].includes(s.do)); $('spot').classList.remove('none'); $('spot').classList.add('now'); place(); requestAnimationFrame(() => $('spot').classList.remove('now'));
+    $('tv').classList.toggle('held', !['play', 'choose'].includes(s.do) && el.getBoundingClientRect().height <= free() - 70);
     if (s.do === 'choose') ask = (q('#wq') || {}).textContent || '';
     $('hit').setAttribute('aria-label', ['look'].includes(s.do) ? 'Next' : 'Do this step'); if (['tap', 'type', 'pick'].includes(s.do)) { shoot(); $('tip').firstChild.textContent = s.do === 'tap' ? s.second ? 'Once more' : 'Tap here' : s.do === 'type' ? 'Tap to fill it in' : 'Tap to choose'; $('tip').hidden = false; } else $('gb').hidden = true;
   } else $('gb').hidden = true;
@@ -1072,8 +1090,10 @@ function place() {
   Object.assign($('spot').style, { transform: `translate(${x}px,${y}px)`, width: w + 'px', height: Math.max(0, h) + 'px' });
   const t = $('tip'), tw = t.offsetWidth || 110, under = y < 56; t.classList.toggle('under', under); t.style.transform = `translate(${Math.max(8, Math.min(innerWidth - tw - 8, x + w / 2 - tw / 2))}px,${under ? y + h + 16 : y - 48}px)`;
 }
-(function loop() { if (!$('tv').hidden && L) { if (el) { $('spot').classList.toggle('now', !busy && scrolling()); place(); } } requestAnimationFrame(loop); })();
-let sy = 0; function scrolling() { const sh = q('#sheet'), y = sh ? sh.scrollTop : scrollY, m = y !== sy; sy = y; return m; }
+/* If someone scrolls the lit part out of sight, the light goes off, and once they stop the page brings them back to it. */
+function away() { const r = el.getBoundingClientRect(), off = r.bottom < 40 || r.top > free() - 30, t = $('tv'), lit = !$('spot').classList.contains('none'); if (!off || !lit) { t.classList.remove('away'); quiet = 0; return; } t.classList.add('away'); if (scrolling.on) quiet = 0; else if (++quiet > 40) { quiet = 0; aim(el); } }
+(function loop() { if (!$('tv').hidden && L) { if (el) { scrolling.on = scrolling(); $('spot').classList.toggle('now', !busy && scrolling.on); place(); away(); } } requestAnimationFrame(loop); })();
+const where = () => { const sh = q('#sheet'); return sh ? sh.scrollTop : scrollY; }; let sy = 0; function scrolling() { const y = where(), m = y !== sy; sy = y; return m; }
 /* The ball leaves the card, flies to the lit spot and leaves a line behind it, like a shot tracer. */
 function shoot() {
   if (calm) return; const a = $('cb').getBoundingClientRect(), r = el.getBoundingClientRect(), x0 = a.left + 12, y0 = a.top + 12, x1 = Math.min(innerWidth - 30, r.left + r.width * .82), y1 = Math.max(24, Math.min(free() - 10, r.top + r.height / 2)), up = Math.min(y0, y1) - 70, xm = (x0 + x1) / 2 + (x1 < x0 + 60 ? 70 : 0), id = run, path = $('fly').firstChild, t0 = performance.now(); $('gb').hidden = false; path.style.opacity = 1;
@@ -1101,7 +1121,7 @@ async function next() {
 /* Shows a pretend notification when the site would have emailed someone. */
 function news() { const B = K.box(), n = B.length - mails; mails = B.length; const nx = L.s[at + 1]; if (n < 1 || nx && nx.do === 'mail') return; const m = B.at(-1), to = K.db().Members.find(x => x.id === m.to), a = document.createElement('small'), b = document.createElement('b'); a.textContent = `Pretend email to ${to ? to.name : 'the execs'}${n > 1 ? ` and ${n - 1} more` : ''}`; b.textContent = m.s; $('ml').replaceChildren(a, b); $('ml').classList.add('on'); clearTimeout(timer); timer = setTimeout(() => $('ml').classList.remove('on'), 3600); }
 const nope = () => { const c = $('co'); c.classList.remove('no'); void c.offsetWidth; c.classList.add('no'); };
-$('hit').onclick = () => cur.do === 'look' ? next() : perform(); $('ch').onclick = perform; $('cg').onclick = () => cur.do === 'happen' ? perform() : next(); $('veil').onclick = nope; $('cx').onclick = () => menu(C);
+$('hit').onclick = () => cur.do === 'look' ? next() : perform(); $('ch').onclick = perform; $('cg').onclick = () => cur.do === 'happen' ? perform() : next(); $('ck').onclick = back; $('veil').onclick = nope; $('cx').onclick = () => menu(C);
 /* On "play" steps the lit part of the page is really yours. Taps anywhere else are held back. */
 ['click', 'pointerdown', 'touchstart', 'mousedown'].forEach(k => document.addEventListener(k, e => { if ($('tv').hidden || !L || $('tv').contains(e.target) || !e.isTrusted) return; if (el && ['play', 'choose'].includes(cur.do) && el.contains(e.target)) return; if (k === 'click') { e.preventDefault(); nope(); } e.stopImmediatePropagation(); }, true));
 document.addEventListener('click', () => { if (cur && cur.do === 'choose' && L) setTimeout(() => { if (!cur || cur.do !== 'choose') return; if (!q('.opts')) return next(); const t = (q('#wq') || {}).textContent; if (t !== ask) { ask = t; el = find(cur.at); aim(el); } }, 60); });
