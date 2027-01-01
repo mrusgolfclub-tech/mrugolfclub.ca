@@ -5,9 +5,12 @@
 window.OWN = true;
 (function () {
   var API = 'https://script.google.com/macros/s/AKfycbwrQSKlIGt3HTOZcnsU8grYyhTXGvgUhh4KTMuRW_XzFeG0Fziv9-XJ5NkJ7zAGDoq1oQ/exec';
-  function send(f, a) {
+  /* Asking again is safe when nothing was saved: when the club's records were busy, or when it was only a question. */
+  function send(f, a, n) {
+    n = n || 0; var again = function (ms) { return new Promise(function (ok) { setTimeout(ok, ms); }).then(function () { return send(f, a, n + 1); }); }, asks = f === 'front' || f === 'numbers' || f === 'call' && a[1] === 'view';
     return fetch(API, { method: 'POST', credentials: 'omit', redirect: 'follow', body: JSON.stringify({ f: f, a: a }) }).then(function (r) { if (!r.ok) throw 0; return r.json(); })
-      .catch(function () { return { err: 'Couldn’t reach the club’s records. Check your connection and try again.' }; });
+      .then(function (r) { return r.err && /^Lots of people/.test(r.err) && n < 2 ? again(1500) : r; })
+      .catch(function () { return asks && n < 2 ? again(700) : { err: 'Couldn’t reach the club’s records. Check your connection and try again.' }; });
   }
   window.askClub = send;
   window.google = { script: { get run() {
