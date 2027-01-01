@@ -180,7 +180,9 @@ const go=(kind,change)=>{if(!document.startViewTransition||document.hidden||matc
 /* While the page changes, the browser hands a tap to the page itself, not to the button under it. Pass it on, so no tap gets lost. */
 let lost=0;addEventListener('pointerdown',()=>{lost=!!vt;if(vt)vt.skipTransition()},true);
 addEventListener('click',e=>{if(!lost||!e.isTrusted)return;lost=0;if(e.target!==root&&e.target!==document.body)return;const b=document.elementFromPoint(e.clientX,e.clientY)?.closest('button,a,summary,label');if(b){e.stopPropagation();b.click()}},true);
-const idle=()=>{document.body.classList.remove('busy');document.querySelectorAll('.going').forEach(x=>x.classList.remove('going'))};
+/* A tap that has to wait for the club's records says what it's doing. */
+const DOING={login:'Signing you in…',signin:'Signing you in…',lost:'Sending…',resend:'Sending…',savePass:'Saving…',checkout:'Sending…',join:'Sending…',yes:'Holding your spot…'},wait_=(b,a)=>{b.classList.add('going');if(DOING[a]&&b.dataset.was==null){b.dataset.was=b.textContent;b.textContent=/waitlist/.test(b.textContent)?'Adding you…':DOING[a]}};
+const idle=()=>{document.body.classList.remove('busy');document.querySelectorAll('.going').forEach(x=>{x.classList.remove('going');if(x.dataset.was!=null){x.textContent=x.dataset.was;delete x.dataset.was}})};
 const say=t=>{const m=$('msg');m.textContent=t;m.style.display='block';clearTimeout(mt);mt=setTimeout(()=>m.style.display='none',7000)};
 const run=(fn,args,ok,bad)=>{document.body.classList.add('busy');google.script.run.withSuccessHandler(r=>{idle();ok(r)}).withFailureHandler(e=>{idle();say(e.message.replace(/^(Error|Exception): /,''));if(bad)bad()})[fn](...args)};
 /* Before an exec's tap emails anyone, the emails come up as drafts. They can change the words, leave someone's email out, or go back. Nothing has happened yet at that point. */
@@ -570,18 +572,18 @@ document.addEventListener('click',e=>{const c=e.target.closest('[data-copy]');if
  if(a==='uni'){const i=$(x.id),v=i.value.trim().split('@')[0];i.value=v+'@mtroyal.ca';i.focus({preventScroll:true});if(!v)setTimeout(()=>{try{i.type='text';i.setSelectionRange(0,0);i.type='email'}catch(e){}});return}
  if(a==='eye'){const i=$(x.id),s=i.type==='password';i.type=s?'text':'password';b.textContent=s?'Hide':'Show';return i.focus({preventScroll:true})}
  if(a==='pwEdit'){pwOpen=x.on;mineOpen=0;$('mine').outerHTML=details_();if(x.on)$(V.me.pass?'op':'np').focus({preventScroll:true});return $('mine').scrollIntoView({behavior:'smooth',block:'start'})}
- if(a==='savePass'){if(val('np').length<8)return say('Use at least 8 characters.');b.classList.add('going');return run('setPass',[PEND?PEND.k:TOKEN,val('np'),$('op')?val('op'):''],r=>{if(PEND){PEND=null;enter(r,1);return say('Saved. You’re signed in.')}if(r.x)keep(r.x);V=r.view;pwOpen=0;draw();$('mine').scrollIntoView({block:'center'});say('Your password is saved.')})}
+ if(a==='savePass'){if(val('np').length<8)return say('Use at least 8 characters.');wait_(b,a);return run('setPass',[PEND?PEND.k:TOKEN,val('np'),$('op')?val('op'):''],r=>{if(PEND){PEND=null;enter(r,1);return say('Saved. You’re signed in.')}if(r.x)keep(r.x);V=r.view;pwOpen=0;draw();$('mine').scrollIntoView({block:'center'});say('Your password is saved.')})}
  if(a==='skipPass'){const r=PEND;PEND=null;return enter(r,1)}
  if((a==='join'||a==='checkout')&&gaps())return;
- if(a==='checkout'){b.classList.add('going');return run('checkout',[{night:G.id,...joiner()}],r=>{G.res=r;G.step='done';KEPT={};go('spot',()=>{guest();scrollTo({top:Math.max(0,scrollY+$('lead').getBoundingClientRect().top-20)})})})}
+ if(a==='checkout'){wait_(b,a);return run('checkout',[{night:G.id,...joiner()}],r=>{G.res=r;G.step='done';KEPT={};go('spot',()=>{guest();scrollTo({top:Math.max(0,scrollY+$('lead').getBoundingClientRect().top-20)})})})}
  const hm=odd(a,x),ask=hm?hm[0]:sure(a,x);/* A quick double tap can't answer its own question. */if(ask&&b.dataset.ok&&e.isTrusted&&Date.now()-b.dataset.ok<900)return;
  if(ask&&!b.dataset.ok){b.dataset.ok=Date.now();const nt=document.createElement('p');if(hm){nt.className='why';nt.setAttribute('role','status');nt.textContent=hm[1];(b.closest('li')||b.closest('.row')).append(nt)}const was=b.textContent;b.textContent=ask;setTimeout(()=>{if(b.isConnected&&!b.classList.contains('going')){delete b.dataset.ok;b.textContent=was;nt.remove()}},hm?12000:5000);return}
- if(!['edit','stop','peek','again'].includes(a))b.classList.add('going');
+ if(!['edit','stop','peek','again'].includes(a))wait_(b,a);
  if(a==='join')return run('join',[joiner()],r=>{$('lead').innerHTML=r==='asked'?'<h2>Thanks, we’ll take a look</h2><p>Watch your email. We’ll write soon.</p>':'<h2>Check your email</h2><p>We’ve sent your private link. If it isn’t there in a few minutes, check your junk folder.</p>'});
- if(a==='login'||a==='lost'){const m=val('le').trim(),no=(t,i)=>{idle();b.classList.remove('going');say(t);$(i).focus({preventScroll:true})};if(!/^\S+@\S+\.\S+$/.test(m))return no('Type your email first.','le');if(a==='login'&&!val('lp'))return no('Type your password, or tap “Email me a code”.','lp');
+ if(a==='login'||a==='lost'){const m=val('le').trim(),no=(t,i)=>{idle();say(t);$(i).focus({preventScroll:true})};if(!/^\S+@\S+\.\S+$/.test(m))return no('Type your email first.','le');if(a==='login'&&!val('lp'))return no('Type your password, or tap “Email me a code”.','lp');
   return a==='login'?run('login',[m,val('lp')],r=>enter(r,1),()=>{if($('lp')){$('lp').value='';$('lp').focus({preventScroll:true})}}):run('lost',[m],()=>sent(m))}
  if(a==='resend')return run('lost',[MAIL],()=>{$('lc').value='';$('lc').focus({preventScroll:true});say('A new code is on its way. Only the newest one works.')});
- if(a==='signin'){if(val('lc').replace(/\D/g,'').length!==6){b.classList.remove('going');return say('The code has six digits.')}return run('signin',[MAIL,val('lc')],r=>enter(r),()=>{$('lc').select()})}
+ if(a==='signin'){if(val('lc').replace(/\D/g,'').length!==6){idle();return say('The code has six digits.')}return run('signin',[MAIL,val('lc')],r=>enter(r),()=>{$('lc').select()})}
  if(a==='again'){if(G.all&&G.all.nights.length&&!G.account){if(G.step==='night')clicked(G.id,'start');G.step='in'}else G.account=1;guest();return scrollTo(0,0)}
  if(a==='help')return run('help',[{name:val('qn'),email:val('qe')}],()=>{$('hq').innerHTML='<p><b>Thanks, we’ve got it.</b> If that address is on our list, we’ve just sent your link again. If it isn’t, an exec will look and email you. If you’ve never joined, use the form at the top.</p>'});
  if(a==='fixEmail')return act('fixEmail',{help:x.help,member:x.member||val('h'+x.help)},'Changed.');
