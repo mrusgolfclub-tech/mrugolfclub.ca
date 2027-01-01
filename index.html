@@ -527,12 +527,14 @@ const cover_=(()=>{const TW=1024,TH=462,WIDE=2.05,SEAM=0.5422,BW=2048,BH=1024,PI
  const map=R=>{if(!be)bumps();const n=2*R,half=[[],[]],px=TW/WIDE,top=[],end=[],dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];for(let j=0;j<n;j++)for(let i=0;i<n;i++){const u=(i+.5-R)/R,v=(R-j-.5)/R,q=1-u*u-v*v;if(q<=0)continue;const w=Math.sqrt(q),y=v*ct+w*st,z=w*ct-v*st,s=y>0?0:1,lo=Math.atan2(u,z),la=Math.asin(y),sn=Math.sin(lo),cs=Math.cos(lo),cy=Math.cos(la),P=[u,y,z],E=[cs,0,-sn],N=[-y*sn,cy,-y*cs];if(!(top[s]<=j))top[s]=j;end[s]=j;
    /* Sky from above, a little light back off the ground, and a soft dark edge. */const amb=.17+.07*v+.09*w;half[s].push((j-top[s])*n+i,lo/(2*PI)+.5,Math.min(BH-1,(.5-la/PI)*BH|0)*BW,TH*SEAM-la*px,dot(P,LB)*.6+amb,dot(E,LB)*1.15,dot(N,LB)*1.15,dot(P,HB),dot(E,HB),dot(N,HB),Math.min(1,(1-Math.sqrt(1-q))*R),lo)}
   M={R,half:half.map(h=>Float32Array.from(h)),cv:half.map((_,s)=>{const c=document.createElement('canvas'),t=end[s]-top[s]+1;c.width=n;c.height=t;const q=c.getContext('2d');return{c,q,d:q.createImageData(n,t),y:top[s]/R,t:t/R}})}};
- return(g,x,cy,r,D,spin,up)=>{const R=Math.round(r*D);if(R<4)return;if(!M||M.R!==R)map(R);const h=M.half[up?0:1],V=M.cv[up?0:1],{c,q,d,y,t}=V,P=d.data,px=TW/WIDE,turn=spin/(2*PI);
-  /* It turns slowly, so every other frame only needs the picture it already has. */if(V.ink===!!tex&&(V.skip=!V.skip)||V.ink===!!tex&&V.spin===spin)return void g.drawImage(c,x-r,cy-r+y*r,2*r,t*r);V.ink=!!tex;V.spin=spin;V.skip=false;
+ const work=s=>{const h=M.half[s],{d}=M.cv[s],P=d.data,px=TW/WIDE,spin=M.spin,  turn=spin/(2*PI);
   for(let k=0;k<h.length;k+=12){let m=h[k+1]-turn;m=(m-Math.floor(m))*BW;const i0=m|0,fr=m-i0,i1=i0+1<BW?i0+1:0,ro=h[k+2],e=be[ro+i0]*(1-fr)+be[ro+i1]*fr,n=bn[ro+i0]*(1-fr)+bn[ro+i1]*fr,li=Math.max(0,Math.min(1,h[k+4]+e*h[k+5]+n*h[k+6])),sh=GLOSS[Math.max(0,Math.min(1,h[k+7]+e*h[k+8]+n*h[k+9]))*1023|0]*255,o=h[k]*4,I=(li*1023|0)*3;let a=RAMP[I],b=RAMP[I+1],z=RAMP[I+2];
    if(tex){const row=h[k+3];if(row>=1&&row<=TH-2){let l=(h[k+11]-spin)%PI;if(l<-PI/2)l+=PI;else if(l>=PI/2)l-=PI;const X=TW/2+l*px;if(X>=0&&X<=TW-2){const u=X|0,f=X-u,v=row|0,w=row-v,i=v*TW+u,ink=((tex[i]*(1-f)+tex[i+1]*f)*(1-w)+(tex[i+TW]*(1-f)+tex[i+TW+1]*f)*w)/255*.96;if(ink>0){const s=.45+.65*li;a+=(27*s-a)*ink;b+=(40*s-b)*ink;z+=(78*s-z)*ink}}}}
-   P[o]=a+sh;P[o+1]=b+sh;P[o+2]=z+sh;P[o+3]=h[k+10]*255}
-  q.putImageData(d,0,0);g.drawImage(c,x-r,cy-r+y*r,2*r,t*r)}})();
+   P[o]=a+sh;P[o+1]=b+sh;P[o+2]=z+sh;P[o+3]=h[k+10]*255}};
+ /* It turns slowly, so each frame works out one half, and both go up together so the logo always lines up. */
+ const show=()=>M.cv.forEach(v=>v.q.putImageData(v.d,0,0));
+ return(r,D,spin)=>{const R=Math.max(4,Math.round(r*D));if(!M||M.R!==R){map(R);M.spin=spin;work(0);work(1);show();M.s=0}else{if(!M.s)M.spin=spin;work(M.s);if(M.s)show();M.s^=1}
+  return(g,x,cy,up)=>{const v=M.cv[up?0:1];g.drawImage(v.c,x-r,cy-r+v.y*r,2*r,v.t*r)}}})();
 function look(T){const box=b.getBoundingClientRect();if(!home||box.bottom<=0||cover>=1){orb.on=0;return}const W=b.clientWidth,H=b.clientHeight,D=Math.min(3,devicePixelRatio||1),g=q0,ins=orb,wide=innerWidth>860;if(b.width!==Math.round(W*D)||b.height!==Math.round(H*D)){b.width=Math.round(W*D);b.height=Math.round(H*D)}
  const r=Math.min(H/(wide?5.7:5.5),wide?W*.115:74),x=wide?Math.min(W*.66,W-r*1.45-230):W*.31,y=H/2-r*.08,past=Math.max(0,Math.min(1,(cover-.12)/.5));
  ins.want=ins.shut||(!calm&&T-ins.t<2600)?0:1-past;
@@ -548,7 +550,7 @@ function look(T){const box=b.getBoundingClientRect();if(!home||box.bottom<=0||co
  if(o>.004){bowl(at(1.5),r,r*.93,'#ffffff',['#8fa9be','#dce7ef']);bowl(at(.78),r*.92,r*.82,'#8accf2',['#174f7d','#3f94cd']);
  const cy=at(0);g.fillStyle=tint(cy,r*.8,'#d9596b','#9c1c35','#4d0a1b');g.beginPath();g.arc(x,cy,r*.8,0,7);g.fill();shine(cy,r*.8);
  half(at(.78),r*.92,false,blue(at(.78)));half(at(-.78),r*.92,true,blue(at(-.78)))}
- half(at(1.5),r,false,white(at(1.5)));cover_(g,x,at(1.5),r,D,ins.spin,false);half(at(-1.5),r,true,white(at(-1.5)));cover_(g,x,at(-1.5),r,D,ins.spin,true);
+ const skin=cover_(r,D,ins.spin);half(at(1.5),r,false,white(at(1.5)));skin(g,x,at(1.5),false);half(at(-1.5),r,true,white(at(-1.5)));skin(g,x,at(-1.5),true);
  const f=Math.max(0,Math.min(1,(o-.55)/.4));if(f){g.globalAlpha=f;g.font=`600 ${wide?22:17}px Fraunces,Georgia,serif`;g.textBaseline='middle';const L=x+r*(wide?1.45:1.3);[[-1.75,1,CLUB.nights?many(CLUB.nights,'night')+(CLUB.full===CLUB.nights?', sold out':''):'New this year'],[0,.8,Math.round(PEOPLE*(1-(1-f)**2))+' members'],[1.15,.92,many(CLUB.spots,'spot')+' played']].forEach(([k,R,t])=>{const ly=at(k),a=x+r*R*(k===0?1.02:.84);g.strokeStyle='#1b243b';g.lineWidth=1.6;g.beginPath();g.moveTo(a,ly);g.lineTo(L+14*f,ly);g.stroke();g.fillStyle='#1b243b';g.beginPath();g.arc(a,ly,3.2,0,7);g.fill();g.fillText(t,L+22,ly)});g.globalAlpha=1}
  requestAnimationFrame(look)}
 enter(1);count('open');if(!home)idle=setTimeout(()=>{if(!home&&!at&&!fly)talk('Take your time. There’s a group behind you.',5000)},14000);if(!home)requestAnimationFrame(tick);
